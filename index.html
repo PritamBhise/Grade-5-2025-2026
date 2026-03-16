@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grade V — Comparative Dashboard · 2025–26</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #0b0d14;
+    --surface: #13161f;
+    --surface2: #1a1e2b;
+    --surface3: #1f2435;
+    --border: rgba(255,255,255,0.06);
+    --border2: rgba(255,255,255,0.11);
+    --text: #e8eaf0;
+    --muted: #6b7090;
+    --subtle: #3a3f55;
+    --ca: #4e8ef7;
+    --cb: #e0724a;
+    --cc: #a78bfa;
+    --cd: #f472b6;
+    --ca-dim: rgba(78,142,247,0.13);
+    --cb-dim: rgba(224,114,74,0.13);
+    --cc-dim: rgba(167,139,250,0.13);
+    --cd-dim: rgba(244,114,182,0.13);
+    --green: #2dd4bf;
+    --warn: #fb923c;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; }
+
+  body::before {
+    content: ''; position: fixed; inset: 0;
+    background-image: linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+    background-size: 44px 44px; pointer-events: none; z-index: 0;
+  }
+
+  .wrapper { position: relative; z-index: 1; max-width: 1360px; margin: 0 auto; padding: 36px 24px 64px; }
+
+  /* ── Header ── */
+  .header { margin-bottom: 40px; }
+  .school-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(78,142,247,0.1); border: 1px solid rgba(78,142,247,0.22);
+    color: #4e8ef7; font-size: 11px; font-weight: 500; letter-spacing: 0.08em;
+    text-transform: uppercase; padding: 4px 10px; border-radius: 999px; margin-bottom: 14px;
+  }
+  .school-tag::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #4e8ef7; }
+  h1 { font-size: 30px; font-weight: 600; letter-spacing: -0.025em; color: #fff; }
+  h1 em { font-style: normal; background: linear-gradient(90deg,#4e8ef7,#a78bfa); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .subtitle { color: var(--muted); font-size: 13px; margin-top: 6px; }
+
+  /* ── Class legend pills ── */
+  .class-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+  .pill {
+    display: flex; align-items: center; gap: 8px; padding: 7px 14px;
+    background: var(--surface); border: 1px solid var(--border2);
+    border-radius: var(--radius-sm); font-size: 12px;
+  }
+  .pill-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .pill-name { font-weight: 500; color: var(--text); }
+  .pill-sub { color: var(--muted); font-size: 11px; }
+
+  /* ── Section title ── */
+  .section-title {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted);
+    display: flex; align-items: center; gap: 8px; margin-bottom: 14px; margin-top: 32px;
+  }
+  .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .section-title:first-of-type { margin-top: 0; }
+
+  /* ── Metric cards ── */
+  .class-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-bottom: 8px; }
+  .class-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px 18px 16px; position: relative; overflow: hidden; transition: border-color 0.2s;
+  }
+  .class-card:hover { border-color: var(--border2); }
+  .class-card::after {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: var(--accent); border-radius: 2px 2px 0 0;
+  }
+  .class-card.a::after { --accent: var(--ca); }
+  .class-card.b::after { --accent: var(--cb); }
+  .class-card.c::after { --accent: var(--cc); }
+  .class-card.d::after { --accent: var(--cd); }
+  .cc-head { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .cc-badge {
+    font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
+    letter-spacing: 0.04em;
+  }
+  .cc-badge.a { background: var(--ca-dim); color: var(--ca); }
+  .cc-badge.b { background: var(--cb-dim); color: var(--cb); }
+  .cc-badge.c { background: var(--cc-dim); color: var(--cc); }
+  .cc-badge.d { background: var(--cd-dim); color: var(--cd); }
+  .cc-teacher { font-size: 11px; color: var(--muted); }
+  .cc-stat { margin-bottom: 10px; }
+  .cc-stat-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 3px; }
+  .cc-stat-val { font-size: 22px; font-weight: 600; font-family: 'DM Mono', monospace; color: #fff; letter-spacing: -0.02em; }
+  .cc-stat-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .cc-divider { height: 1px; background: var(--border); margin: 12px 0; }
+  .cc-row { display: flex; justify-content: space-between; gap: 8px; }
+  .cc-mini { flex: 1; }
+  .cc-mini-label { font-size: 10px; color: var(--muted); margin-bottom: 4px; }
+  .cc-mini-val { font-size: 14px; font-weight: 500; font-family: 'DM Mono', monospace; color: var(--text); }
+  .up { color: var(--green) !important; }
+  .dn { color: var(--warn) !important; }
+
+  /* ── Chart cards ── */
+  .chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; transition: border-color 0.2s; }
+  .chart-card:hover { border-color: var(--border2); }
+  .chart-card-full { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+  .chart-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+  .chart-title { font-size: 14px; font-weight: 500; color: #fff; }
+  .chart-desc { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+  .charts-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .charts-row3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; margin-bottom: 16px; }
+
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); align-items: center; }
+  .leg { display: flex; align-items: center; gap: 6px; }
+  .leg-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+  select {
+    background: var(--surface2); border: 1px solid var(--border2); color: var(--text);
+    font-family: 'DM Sans', sans-serif; font-size: 12px; padding: 6px 10px;
+    border-radius: var(--radius-sm); cursor: pointer; outline: none;
+  }
+  select:hover { border-color: #4e8ef7; }
+
+  /* ── Rank table ── */
+  .rank-table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    padding: 9px 14px; font-size: 11px; font-weight: 500; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.06em; text-align: left;
+    background: var(--surface2); border-bottom: 1px solid var(--border); white-space: nowrap;
+  }
+  tbody td { padding: 11px 14px; border-bottom: 1px solid var(--border); font-size: 13px; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: rgba(255,255,255,0.022); }
+
+  .rank-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 24px; height: 24px; border-radius: 50%; font-size: 11px; font-weight: 600;
+    font-family: 'DM Mono', monospace;
+  }
+  .rank-1 { background: rgba(250,204,21,0.18); color: #facc15; }
+  .rank-2 { background: rgba(156,163,175,0.15); color: #9ca3af; }
+  .rank-3 { background: rgba(217,119,6,0.15);  color: #d97706; }
+  .rank-4 { background: rgba(107,112,144,0.15); color: var(--muted); }
+
+  .cls-tag {
+    display: inline-block; padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 600; font-family: 'DM Mono', monospace;
+  }
+  .cls-tag.a { background: var(--ca-dim); color: var(--ca); }
+  .cls-tag.b { background: var(--cb-dim); color: var(--cb); }
+  .cls-tag.c { background: var(--cc-dim); color: var(--cc); }
+  .cls-tag.d { background: var(--cd-dim); color: var(--cd); }
+
+  .bar-wrap { display: flex; align-items: center; gap: 8px; }
+  .bar-bg { flex: 1; height: 6px; background: var(--surface3); border-radius: 3px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 3px; }
+  .bar-lbl { font-size: 11px; font-family: 'DM Mono', monospace; color: var(--muted); min-width: 36px; text-align: right; }
+
+  .footer { text-align: center; color: var(--subtle); font-size: 12px; margin-top: 44px; }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  @media (max-width: 1000px) {
+    .class-grid { grid-template-columns: repeat(2, 1fr); }
+    .charts-row2, .charts-row3 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) {
+    .class-grid { grid-template-columns: 1fr 1fr; }
+    .wrapper { padding: 20px 14px 40px; }
+    h1 { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="school-tag">Pawar Public School</div>
+    <h1>Grade <em>V</em> — Comparative Dashboard</h1>
+    <div class="subtitle">Prelim I Checklist &nbsp;·&nbsp; Academic Year 2025–2026 &nbsp;·&nbsp; Classes V-A · V-B · V-C · V-D &nbsp;·&nbsp; 165 students total</div>
+    <div class="class-pills">
+      <div class="pill"><span class="pill-dot" style="background:var(--ca)"></span><span class="pill-name">V-A</span><span class="pill-sub">42 students · Sonal Viraj Bangera</span></div>
+      <div class="pill"><span class="pill-dot" style="background:var(--cb)"></span><span class="pill-name">V-B</span><span class="pill-sub">43 students</span></div>
+      <div class="pill"><span class="pill-dot" style="background:var(--cc)"></span><span class="pill-name">V-C</span><span class="pill-sub">39 students · Ms. Foram</span></div>
+      <div class="pill"><span class="pill-dot" style="background:var(--cd)"></span><span class="pill-name">V-D</span><span class="pill-sub">41 students · Ms. Sigi</span></div>
+    </div>
+  </div>
+
+  <!-- Class overview cards -->
+  <div class="section-title">Class-wise overview</div>
+  <div class="class-grid" id="classCards"></div>
+
+  <!-- Avg comparison chart -->
+  <div class="section-title">Average score comparison</div>
+  <div class="chart-card-full">
+    <div class="chart-head">
+      <div>
+        <div class="chart-title">Class average — Term 1 vs Term 2</div>
+        <div class="chart-desc">Total marks out of 180 · grouped by class</div>
+      </div>
+      <div class="legend">
+        <span class="leg"><span class="leg-dot" style="background:#4e8ef7;opacity:0.85"></span>Term 1</span>
+        <span class="leg"><span class="leg-dot" style="background:#2dd4bf;opacity:0.85"></span>Term 2</span>
+      </div>
+    </div>
+    <div style="position:relative;height:260px"><canvas id="avgChart"></canvas></div>
+  </div>
+
+  <!-- Subject comparison -->
+  <div class="section-title">Subject-wise comparison</div>
+  <div class="charts-row2">
+    <div class="chart-card">
+      <div class="chart-head">
+        <div>
+          <div class="chart-title">Term 1 — subject averages by class</div>
+          <div class="chart-desc">Midterm SA + SA (out of 45 per subject)</div>
+        </div>
+      </div>
+      <div style="position:relative;height:260px"><canvas id="subj1Chart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-head">
+        <div>
+          <div class="chart-title">Term 2 — subject averages by class</div>
+          <div class="chart-desc">Midterm SA + SA (out of 45 per subject)</div>
+        </div>
+      </div>
+      <div style="position:relative;height:260px"><canvas id="subj2Chart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Improvement + distribution -->
+  <div class="charts-row2">
+    <div class="chart-card">
+      <div class="chart-head">
+        <div>
+          <div class="chart-title">% students improved T1 → T2</div>
+          <div class="chart-desc">By class and subject</div>
+        </div>
+      </div>
+      <div style="position:relative;height:260px"><canvas id="improveChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-head">
+        <div>
+          <div class="chart-title">Score band distribution — Term 2</div>
+          <div class="chart-desc">How each class distributes across score bands</div>
+        </div>
+        <div class="legend">
+          <span class="leg"><span class="leg-dot" style="background:var(--ca)"></span>V-A</span>
+          <span class="leg"><span class="leg-dot" style="background:var(--cb)"></span>V-B</span>
+          <span class="leg"><span class="leg-dot" style="background:var(--cc)"></span>V-C</span>
+          <span class="leg"><span class="leg-dot" style="background:var(--cd)"></span>V-D</span>
+        </div>
+      </div>
+      <div style="position:relative;height:260px"><canvas id="distChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Radar + scatter -->
+  <div class="charts-row2">
+    <div class="chart-card">
+      <div class="chart-head">
+        <div>
+          <div class="chart-title">Subject strength radar — Term 2</div>
+          <div class="chart-desc">Avg per subject (out of 45) across all 4 classes</div>
+        </div>
+      </div>
+      <div style="position:relative;height:280px"><canvas id="radarChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-head">
+        <div>
+          <div class="chart-title">T1 vs T2 delta per subject</div>
+          <div class="chart-desc">Improvement (+) or decline (−) in avg marks</div>
+        </div>
+      </div>
+      <div style="position:relative;height:280px"><canvas id="deltaChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Top students table -->
+  <div class="section-title">Top 10 students across all classes — Term 2</div>
+  <div class="chart-card-full" style="padding:0">
+    <div class="rank-table-wrap">
+      <table><thead id="topHead"></thead><tbody id="topBody"></tbody></table>
+    </div>
+  </div>
+
+  <!-- Needs attention table -->
+  <div class="section-title">Students needing attention — Term 2 total below 80</div>
+  <div class="chart-card-full" style="padding:0">
+    <div class="rank-table-wrap">
+      <table><thead id="attnHead"></thead><tbody id="attnBody"></tbody></table>
+    </div>
+  </div>
+
+  <div class="footer">Pawar Public School · Grade V Comparative · Prelim I · 2025–2026</div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════
+   RAW DATA  (roll, name, eMT1,eSA1,eMT2,eSA2,
+              mMT1,mSA1,mMT2,mSA2,
+              sMT1,sSA1,sMT2,sSA2,
+              xMT1,xSA1,xMT2,xSA2)
+═══════════════════════════════════════════════ */
+const DATA_VA = [[1,'AARUSHI ANKIT MEHTA',15,22.5,11,19.5,10.5,21.5,13,17.5,12.5,15.5,15,22,14,8,13,15.5],[2,'AARYA NITIN SAWANT',13,23.5,13.5,25.5,6,27,13,24,14,26.5,15,28.5,14,26.5,12.5,24],[3,'ANANNYA PRASAD JUVEKAR',11.5,26,14,25.5,null,24,11,16.5,11.5,21.5,14,26.5,12,24,13,21.5],[4,'IQRA AMIR PATHAN SHAIKH',11,22.5,11,13.5,6,21,9,16,6.5,8.5,11,20,12,16.5,13,14],[5,'ISHA SALIM DESAI',12,23.5,11,25,6,20.5,10,18,14,20,15,25,11,22.5,14,18],[6,'ISHITA SUSHANT JAWAL',14,27,14,22,13,26,14,25,14,25.5,14,26.5,15,27,13,23.5],[7,'KAYRA NITIN BHOR',11.5,24.5,11.5,21.5,9,null,12,22,10,14.5,12,28,9.5,16,12.5,17],[8,'KHANAK MAUNANG BADHEKA',15,29,15,27.5,12,29.5,14,29,15,28.5,15,29.5,15,29,13.5,28.5],[9,'KRISHIKA NIKUNJ DEVANI',14,28.5,14,28,12,30,15,28.5,10.5,23.05,15,29.5,14,27,15,30],[10,'KRITIKA VIJAY PANDEY',11.5,20,12.5,21.5,6,13.5,10,19,10.5,9,13,23,13,16.5,12.5,8.5],[11,'MUDRA AASHISH SABALE',14,9,12,14.5,9,22.5,9,18,6,6.5,12,23.5,6,6,10,22],[12,'NIRJARA ABHISHEK JAIN',13.5,21.5,14,21.5,null,24,14,25,12.5,22.5,14,25,13.5,23,13.5,23.5],[13,'PRACHITI PRASAD PATEL',13.5,26,14,21.5,6,16.5,12,17.5,14.5,23,15,26,14,25,12,27],[14,'PRANJAL SHRIKANT MANE',14,23.5,12,20,11,25,10,19.5,12.5,17.5,14,27,13.5,19.5,null,14],[15,'PRATYUSHA NARENDRA TABHANE',11.5,20,13,12.5,3,10.5,4,14.5,4.5,9.5,11,12,11.5,13,10,14],[16,'SARVESHA BAPU PEDNEKAR',15,22.5,13,24,null,13,6.5,14,10.5,16.5,15,25,13,18.5,12,11.5],[17,'SHAFIYA ALEEM KHAN',9,10,6.5,11,null,13.5,4,16,6,3,3,12,8,17,5,20.5],[18,'SHASHVATI SALIL MORJE',14,27,12,23.5,null,28,13,24,12.5,24,13,25.5,14,26,13.5,27.5],[19,'AARADHYA DINESH CHILE',13.5,22,11,18.5,10,21,10,25.5,11,19.5,14,26,13,24,14,23],[20,'AAYUSH SANDESH KALEKAR',15,27.5,15,24,11,28,15,27,14,27,15,26,14,25.5,15,24],[21,'AHIL ISLAMALI SHAIKH',7,8,7,12,6,7,6,12.5,null,3.5,7,20,7,11,7,5],[22,'AMMAR MURTAZA LAXMIDHAR',14.5,26,10,22.5,12,27.5,13,30,13,27,10,28.5,15,28,12,27],[23,'ARPIT PRITAM SHETYE',13.5,23,15,24,11,30,14,27,null,18.5,14,28,15,24,13.5,22],[24,'AVANEESH RUSHIKESH BADE',12,22,13.5,23.5,13,17,12,30,10.5,22.5,12.5,28.5,13,24.5,14.5,25],[25,'AVIRAT VIKAS KOKALE',15,14,9,10.5,4,11,8,17,8,11,9.5,18,null,17.5,10,13],[26,'DEVANSH TUSHAR WAGHELA',14,20.5,12,22.5,6.5,17.5,9,21,11.5,17.5,null,23.5,12.5,16.5,11.5,14.5],[27,'DIYAAN CHINTAN JHAVERI',14,28,14,25,10.5,29.5,13,28,14,28,15,30,14,29,15,29.5],[28,'HRIDHAAN DEVANG SHAH',14,24,12,19.5,7,19.5,14,23,null,22.05,14,28,15,27,13.5,22],[29,'JASH UDIT PANDYA',14.5,21.5,11,22.5,9,25,13,23,null,15,14,24.5,null,24.5,13.5,20],[30,'KANISH CHETAN BHATIA',13,19,10.5,16.5,11.5,24,12,19,12.5,16.5,14,26,11,23.5,14,20],[31,'MALHAR KULBHUSHAN MUNDHE',13,26,13,26,14,22,12,24.5,13.5,26.5,15,29.5,14,25.5,14,26],[32,'MANNAN AMIT MORE',14,28.5,14,26,14,30,15,30,15,26.5,14,29.5,15,28,14,29],[33,'MIHIT GAJANAN KANOJIYA',null,null,5,10.5,11,10,4,17,5,4.5,9,11.5,3,7.5,10,10.5],[34,'MOHD.AAHIL NAWAB KHAN',11,8,4.5,2.5,8,12,5,16,7,6,9,5,7,7,7,3],[35,'MOKSHA PRAVIN GAWADE',14,20,11,17.5,8.5,24,14,25.5,14,16.5,14,22.5,15,17,12,14],[36,'OM SAINATH SHINDE',12.5,22,null,16,13,23.5,null,23.5,12,15,null,23,13,null,14,16.5],[37,'REYANSH NILESH UTEKAR',14,20.5,10,16.5,9,17,13,22.5,7.5,17.5,11,24,15,20,11,11.5],[38,'RITHVIK BHIMRAO LOKHANDE',8.5,9.5,5,17,6,6.5,4,14,5,6.5,7,23.5,7,9,5,20],[39,'RUDHVA ROHIT CHAVAN',11,17.5,9,16,9,20.5,10,18.5,7.5,13.5,13,19.5,13,15,null,24.5],[40,'SWAROOP KALPESH GUHAGARKAR',13,24.5,10.5,20,9,16,11.5,24,null,16.5,14,23.5,12,20,13,22],[41,'TAKSH SHERU RATHOD',15,29,15,28,14,30,14,29,14,28.5,15,30,14.5,28,14,25],[42,'VYOM VIVEK PATIL',13,22,14,22,11.5,12.5,7,26,13,23,14,29,15,23,11,22]];
+const DATA_VB = [[1,'AAHANA RAHUL THAKEKAR',15,24,14,26.5,11,20.5,12,21.5,13,20.5,15,29,14,27,14,25.5],[2,'Aaradhya Vishal Vidhate',7,11,5,20.5,4,14.5,11,12.5,4,0,7,14.5,1,5.5,9,12],[3,'AARADHYA VISHRAM TAWDE',12.5,18,13,20,11,20,11,23.5,9.5,11,11,25.5,14,24,13,25],[4,'AAROHI SANDEEP KHEDEKAR',14,24.5,12,21,7,14.5,11,12,15,25,14,22.5,14,22,15,20.5],[5,'AARVI NILESH CHAVAN',12.5,22.5,14,21.5,8,13.5,12,22.5,12,23,13,26.5,15,25,13,15.5],[6,'ANVITA THAKUR',13,21.5,11,23,9,20,13,19.5,10.5,26,15,25.5,14,27,13,25],[7,'ARSHI SHRIKANT KUDTARKAR',15,29,15,26,15,28.5,15,28,14,26.5,15,29.5,15,28,14,30],[8,'ISHA NILESH DARADE',12.5,26,14,22.5,10,24.5,6.5,23,10,18,14,19,15,25.5,14,25],[9,'KHYATI DEEPAK PATIL',14,24,15,26.5,8,22.5,14,29,13,22,15,27.5,14,23.5,12,23.5],[10,'NIVA VINAY KAPADIA',13,21,11,22.5,8,28,11,26,15,23.5,15,25.5,15,26,14,27.5],[11,'PUNYA HARSHAL KALE',12.5,26,14,20.5,11,18,9,21.5,13,22,15,26,13,25,15,20.5],[12,'RITVI AMIT SHAH',13.5,28.5,14.5,23.5,11.5,26.5,13,24.5,14.5,26.5,15,30,14,29,14,29],[13,'SAANVI SUDEEP HINGSE',12,23,14,23,10,27.5,12,21,7,21,14,26.5,15,17.5,13.5,12.5],[14,'SARA HANIF MANSURI',13,14.5,12,15,7,17.5,9,23.5,10.5,14.5,13,20.5,13,13.5,14,12],[15,'SHRIYA VIJAY BORUDE',12,24.5,11.5,22,11,20.5,14,22.5,9.5,18.5,14,22.5,13,24.5,12.5,21],[16,'SWARANGI SATISH KUMBHAR',11,17,6,12,5,6,5,22,5,2.5,10,19,9,7.5,8.5,7.5],[17,'TIYARA SUNNY SHARMA',11.5,20,11.5,21.5,8,20.5,11,19.5,11,19,15,18.5,10,14,13.5,10.5],[18,'TRISHA TARUN THAKKAR',12,24.5,11,19,13,23,13,22,11.5,20,14,23.5,15,15,13.5,21.5],[19,'VANSHI BHAVIN MEHTA',13,25,14,26,14,24.5,15,27.5,11,22.5,14,27.5,14,24.5,15,30],[20,'VANSHIKA PRAFULL KUVALEKAR',null,11,6,11.5,null,6,10,12.5,5,9,5,17.5,8.5,5.5,6,11],[21,'VIHANA VISHAL SUPAL',13,24,15,27.5,8,24,12,26.5,12.5,23.5,15,27.5,14,28,15,25],[22,'AARAV KASHYAP DAWDA',13,28,13,25,15,26,15,30,13,24,15,26.5,15,30,14,25],[23,'AAYUSH ANAND MASURKAR',13,20.5,11.5,17,6,17,10,15,10.5,20,12,26,14,20.5,11,18.5],[24,'ADVAIT RAHUL KALE',14,21.5,12,20.5,12,20.5,12,22.5,11,20.5,12,19.5,14,22,12.5,16],[25,'ARJUN TEJAS DESHMUKH',13.5,22,13.5,23.5,8,13,9,24,12,24,15,24,15,20.5,14,19.5],[26,'ATHARV ANAND MASURKAR',11,19,11.5,18.5,12,26,14,26.5,14,23,14,28,14,27.5,12,21],[27,'AYAAN SHARAD AGRAWAL',null,21.5,14,22.5,14,29,14,27,12.5,21,14,26.5,13,21,15,25.5],[28,'BILAL RASHID DESHMUKH',10.5,10.5,12.5,14.5,5,5.5,4,12.5,7,8,6,21,12,14,12.5,4.5],[29,'DHEER KHUSHAL DANDEKAR',14,23.5,12,22.5,10,14,11,21,9.5,15.5,13,26,13,19,12.5,15],[30,'DHRUV GAURAV DHARASKAR',11,12.5,7.5,14.5,1,11,11,18,10,7.5,11,21.5,10,14.5,12.5,28],[31,'MORYA SANDEEP VHAVALE',6,11.5,3,10.5,4,10.5,5,16,1,5.5,4,16,7,6.5,5,12],[32,'NAKSH RAHUL SHRIKAR',12,18.5,11.5,12,5,13,9,17,6,8.5,10,18.5,11,15,12,21],[33,'PRATHAM KEYUR AGHADA',13,28.5,14,22.5,10,25.5,13,23,13,25,15,23,13,24.5,14.5,16],[34,'PRATHMESH GANESH MANE',14,23,14,22.5,13,28.5,15,28,15,24.5,14,27.5,15,23.5,12,16.5],[35,'RAJVEER RAKESH LAD',13,12.5,8,10.5,9,13.5,9,19.5,11.5,9,13,20.5,13.5,12.5,13,13],[36,'REYAANSH MANISH DAS',11.5,27,13.5,23,10,21.5,14,28.5,13,25.5,14,27.5,12.5,27,15,25.5],[37,'REYANSH CHANDAN SHUKLA',12.5,19,11,17.5,7,12.5,11,11,8.5,16.5,13,22.5,10,14.5,12,12],[38,'SARTHAK ABHIJEET GAIKWAD',5,6,3,10.5,2,4,3,18,4,0,4,16.5,3,3,5,2],[39,'SARVAGYA ANUP PATIL',15,26.5,13,26,11,22,15,27,15,22.5,15,27.5,13,27,15,26],[40,'SHAURYA SUMESH SHETTY',13.5,27.5,13,23.5,8,22.5,14,25,13,25.5,null,27.5,14.5,27.5,14,17.5],[41,'SHAURYA TEJAS TANDEL',12,24.5,12.5,17.5,9,18,9,20.5,12,21.5,11,18,15,19,12.5,17.5],[42,'SHIVANSH NAILESH CHAVAN',14,27.5,15,25.5,14,30,15,30,15,29.5,15,29.5,15,30,14,30],[43,'VIHAAN MILAN SHAH',11.5,23,11.5,19,7,21,10,20.5,11.5,25,14,28.5,15,25.5,13,26]];
+const DATA_VC = [[1,'ADITI SATYENDRA GAUD',8,14,7,14.5,7,16,10,16.5,8.5,7.5,11,16.5,9,14.5,12,10.5],[2,'ALINA NAYUM KHAN',11,null,9.5,14.5,5,9,10,11.5,5.5,7.5,10,13,10.5,10,14,10.5],[3,'DARSHHI KIRIT KHERADA',15,23.5,11,14,6,17.5,10,21.5,11.5,11.5,10,18.5,10.5,15.5,12,13],[4,'IQRA TANVEER AHMAD',12.5,8,11.5,12.5,11,7.5,9,17.5,9,8.5,8,19.5,6.5,15.5,12.5,15.5],[5,'ISHIKA ARKIT VAKHARIA',14,21.5,11,17.5,8,11.5,11,26,8.5,13.5,13,20,10.5,19.5,12,10.5],[6,'JIAANA VARUN SOLANKI',15,26,14,26,13,30,15,29,14,24.5,15,29,14,28.5,14,26],[7,'KASHISH KALPESH JOSHI',10.5,22,12,25,6,10,8.5,18.5,12,22,12,18,10.5,22.5,12.5,15.5],[8,'KIYARA JATIN KOTHARI',13,22,13,24.5,9,15.5,9,23,11.5,20,12,20,12,22,15,19.5],[9,'MAYRAA NAVEEN GOTAWAT',15,25.5,14,21.5,12,22.5,13,17.5,10.5,19,14,24,14.5,19,13,19.5],[10,'MOKSHA NISHIT DOSHI',9.5,16.5,9,12,8,13,5,19,6,6.5,8,11,6.5,6.5,5.5,10.5],[11,'PAAKHI ASHISH PODDAR',13.5,25,15,24,14,19.5,13,24.5,11.5,26.5,12,27,14,26,11,24.5],[12,'PRISHA SWAPNIL PARMAR',8,16,10.5,14.5,5,12,8,13,null,11.5,11,15.5,9.5,8.5,15,15],[13,'RASHMI ASHISH KOTHARI',12.5,19.5,11.5,18,9,16,8,17.5,9.5,20.5,13,23.5,13,24,13.5,19.5],[14,'RUHIKA VIJAY CHAUHAN',6,11.5,null,16.5,8,7.5,null,14,8,7.5,null,20,7,10,null,19],[15,'SANVI DURGESH NADKARNI',12.5,20.5,13.5,18.5,6,8,12,27,10.5,10.5,12.5,26.5,12,8,11.5,25],[16,'SIYA MAYANK VORA',13.5,25,15,20.5,12,29.5,15,27.5,12,23.5,13.5,27,15,26.5,15,22],[17,'SMITA RAJU SINGH',10.5,21.5,8.5,18.5,7,13,9,15,10,15,11.5,18,12.5,19,8.5,24.5],[18,'TRISHNA MANAN MEHTA',null,23.5,15,22.5,9,24.5,11,28,14,29.5,15,29,13.5,25,15,27],[19,'ARJUN AMRUT JADHAV',15,16.5,13.5,16.5,11,16.5,12,21,11,12.5,13,23.5,15,19.5,14,16.5],[20,'DHARMIK AMAR BHATT',11.5,27,12,20,12,20.5,11,21.5,12,26,12,25.5,12,22,11.5,19.5],[21,'DIVAM KARAN DOSHI',13.5,20,13,23.5,6,21.5,15,28,null,27,15,27.5,12,25.5,13,27],[22,'G.KEVIN GANESH DEVENDRA',11,5,8,10.5,7,10,9,12,8,null,6,11,4,7,7,13.5],[23,'HAYAAN SACHIN KATHRECHA',14,22,12.5,22,11,11.5,8,18,11.5,19,14,25,10,17,14,20.5],[24,'HIYAN VINIT SHAH',13.5,24.5,12.5,23,10,29.5,14,26.5,15,27,15,27,13,27,11.5,23.5],[25,'JASH JIGNESH BARAI',14,22,13,23,12,19.5,8,23.5,11,20,14,22.5,14,21,12,18.5],[26,'KIYAN HIRAL SHAH',12.5,24,14,16,15,21.5,13,22.5,10,18.5,12,24.5,13,25.5,14.5,23],[27,'KUSH HITESH GADOYA',14,27.5,15,27.5,14,30,15,30,14,30,13,26.5,14,28,13.5,27],[28,'MAHAAV HITEN PABARI',11.5,26,12.5,26.5,null,29,null,27,14,23.5,14,28,12,22.5,14,26],[29,'NIVAAN BHAVIK JHAVERI',13,24.5,15,23.5,14,25,15,24,15,27,13,25.5,13.5,19,14,27.5],[30,'NIVAAN JIGNESH GALA',14,29,15,26.5,null,30,15,30,11,27,15,26.5,15,27,14,23.5],[31,'RAAJ BHARAT DEVRANI',14.5,22,13,22.5,10,27,15,28,7.5,25,14,26,12,20.5,13,19],[32,'RIYAN JAY HARIA',14.5,20,11.5,20.5,13,16,12,22,10,18,13.5,19.5,14,16.5,10.5,12],[33,'RUDRA MANAN MEHTA',14,25,13,23.5,11,17,10,26.5,13,27.5,15,29,15,29,15,26],[34,'SHAURYA MAYANK VORA',12.5,18.5,12,12.5,4.5,16.5,9,18,12,13.5,10,16.5,10.5,19.5,11,12.5],[35,'SHIVANSH NILESH SHARMA',13,21.5,13.5,20,9,23.5,11,21,14,20,14,22.5,14,19,14,19.5],[37,'VRAJ AALAP SHAH',14,25.5,15,27,15,29,14,30,15,30,15,28.5,15,26.5,14,28],[38,'YANSH PREMAL MEHTA',14,19,10.5,14,7,16.5,12,18.5,12,17,13.5,21.5,14,23,11.5,15],[39,'YOHAN KARAN VERMA',7.5,null,13,17,null,13.5,15,18.5,11.5,10,13,23,13,20,11.5,12.5],[40,'YUG KAPIL JOSHI',12.5,24.5,13,19.5,13,16,12,22.5,12,18.5,11,20.5,11,13,13.5,16.5]];
+const DATA_VD = [[1,'AADISHREE SURESH NAMBIAR',11.5,21,12,20,10,20.5,11,19.5,12.5,17,13,26,14.5,20.5,14,20.5],[2,'AAHANA UMESH GUPTA',11.5,19.5,10.5,15.5,10,17,8.5,16.5,8,16.5,10,25,10.5,17.5,11.5,15.5],[3,'AKSHI RAHIL BHATT',13,26.5,12,22.5,9,25.5,10.5,21.5,9.5,23,13,26,13.5,23,13,23],[4,'DHYAANA HIREN TRIVEDI',13.5,23.5,10.5,24.5,11,18.5,13.5,26,14,25,14,30,14,25.5,15,21.5],[5,'ISHANI JAIMIN CHOKSHI',13.5,25.5,11.5,21.5,13,24.5,15,23,13.5,24.5,14,29,14,27,14,13.5],[6,'JIANA NIRAV SHAH',14.5,24,14.5,19.5,8,20.5,12,19,null,21.5,14,21.5,10,23,15,22.5],[7,'KAIRA VISHAK PILLAI',12.5,24,14,21.5,10,24,15,27,14,23.5,14,28.5,15,24.5,13.5,23],[8,'KAYRA RAJKUMAR CHAPLOT',6.5,9.5,15,10.5,5,13,7.5,12,4,7.5,7,20.5,8,7.5,6,15],[9,'KEYA ANKIT DANI',12.5,20.5,12,23.5,11,21.5,12.5,21,13,19,14.5,28,15,22,14,22.5],[10,'KHUSHI RITESH PUTHRAN',12.5,21,11.5,22,10,23.5,11,18.5,9.5,22.5,14,26,15,23,13.5,21.5],[11,'KIANA VISHAL SHAH',14,25,10.5,23,10,21.5,10,19,11,20.5,13,25,14,22.5,14,22],[12,'KRITIKA PUNDIR',13,28,14,23,11,25,7,18,14,27,13.5,29.5,13.5,27,14,20],[13,'PALASH SHAIL SHAH',12.5,22.5,12,24.5,12,18,14,26,14,22.5,14,25.5,13.5,23.5,14,25],[14,'PALLAVI HEERU NAIK',10.5,19,10.5,17.5,9,10,8,11,7,9,10,18,12.5,11,12,23],[15,'PARI SHEETAL KUMBHANI',12,23.5,11.5,20,11,11.5,13,22,null,22,15,23.5,13.5,19.5,15,22.5],[16,'SAANVI ARPAN SANGHAVI',12.5,23,13.5,22.5,12,22,12,17,13.5,24.5,14,23,15,25.5,11.5,18.5],[17,'SAUMYA SACHIN KALWAR',11.5,17,11.5,14,12,15.5,8,15,9.5,16.5,14,25.5,12.5,19.5,14.5,19.5],[18,'THIYA MANTHAN DESAI',13,24.5,14,22,12,25.5,13,24.5,9.5,23,14.5,24,12.5,25,15,19.5],[19,'TURFA IMRAN KHAN',6.5,7,10,22,5,2.5,11,19,6,1.5,9,10.5,7,5,10.5,14],[20,'AADITYA VIKRAM ATUL SINGH',13.5,20,14,23.5,11.5,29.5,13,23,12.5,22,13.5,24.5,14,20.5,10.5,24],[21,'AAYANSH SHIVRAJ PAWAR',14,23,11,20.5,12,17,10,22,13.5,20,13,25,14,18,13.5,17],[22,'ARRHAM AMAR KOTHARI',12.5,18,11.5,11,9,15,10,13.5,11.5,16.5,11,18,12.5,21,12,11],[23,'ARYAN KRUNAL GANDHI',13,25,15,25.5,12,29.5,15,29,null,26.5,12,29,15,27.5,13.5,27],[24,'AVANEESH SANDESH SHETTY',11.5,16.5,11.5,20.5,10,15,11,18.5,11,20.5,13,23.5,14,22,11.5,19.5],[25,'GAURAV RATAN JAIN',11,21.5,14.5,20,13,24.5,14,27,8.5,20,14,24,12,20,14,16],[26,'KHUSH CHIRAG BHATT',13,27,15,26,13,25.5,14,29,13,30,13.5,29,14,27.5,15,28],[27,'MAAHIR NEERAJ RAGHUVANSHI',13.5,19,15,23.5,10,19,8,25,13,23.5,null,28.5,13,24,14.5,24],[28,'MAHIR JATIN PAREKH',12,19.5,12,23.5,11,22,12,19.5,12,21.5,13,27.5,14.5,24,11.5,20],[29,'MANISH DEEPAK GUPTA',9,11,10,24.5,5,13.5,7,14.5,3,6,11,23,5,11,9,18.5],[30,'MOKSHIT KUNAL DOSHI',14.5,26,15,23.5,13,23.5,14,14.5,null,23,15,25,13.5,25.5,15,22.5],[31,'PARTH SAMEER SHETH',10.5,13,9.5,11,10,21.5,12,21,10,14.5,13,21,12.5,22,12,29],[32,'PRATHAM NAYAN PAREKH',13,24.5,14,23,13.5,26.5,11,26,15,24,15,27.5,13.5,27.5,14,28],[33,'PRIHAAN MONANK SHAH',14,22.5,13,22,13,27,10,19,11,24.5,14,26,13,23.5,13,25],[34,'RIHANSH SWAPNIL SHRIVARDHANKAR',8,13,7,21.5,6,12,6,15.5,5.5,9.5,10,20,14,7.5,10,9],[35,'ROHAN LOKESH PANDEY',12.5,19,12.5,15.5,4,18,8,15.5,12,21,13,22.5,13,17,13,17.5],[36,'S.ANIRUDH SATHIYASEELAN',12.5,16,10.5,17,11,13,9,11,11.5,20,11,25,14,18,13,18],[37,'SHIVANSH SANDEEP PASI',9,8,8,21,7,11,8,10.5,8.5,5,8,12.5,7,10,8,14],[38,'SWARAJ RAHUL SAWANT',15,25,12,19.5,8.5,23.5,7,16.5,13,20,14,22.5,14.5,17.5,12.5,14.5],[39,'VANSH KARTIK SHAH',13.5,19.5,9,10.5,10.5,22.5,13,25,10.5,10.5,7,19.5,10.5,15.5,11.5,13],[40,'VIHAAN ROHAN GANDHI',13.5,24,12,20.5,13,16.5,9,23,14,26.5,13,28.5,14,22.5,13,24],[41,'YASH SUSHIL PASI',4.5,2.5,7,13,6,6,4,12.5,5,3,4,21,6,9,4,11]];
+
+/* ── Utils ── */
+function v(x){return (x==null||x===''||isNaN(x))?null:+x;}
+function avg(arr){const a=arr.filter(x=>x!=null);return a.length?a.reduce((s,x)=>s+x,0)/a.length:null;}
+
+function parseClass(raw, label){
+  return raw.map(r=>({
+    roll:r[0], name:r[1], cls:label,
+    eng_t1: (v(r[2])!=null&&v(r[3])!=null)?v(r[2])+v(r[3]):null,
+    eng_t2: (v(r[4])!=null&&v(r[5])!=null)?v(r[4])+v(r[5]):null,
+    maths_t1:(v(r[6])!=null&&v(r[7])!=null)?v(r[6])+v(r[7]):null,
+    maths_t2:(v(r[8])!=null&&v(r[9])!=null)?v(r[8])+v(r[9]):null,
+    sci_t1:  (v(r[10])!=null&&v(r[11])!=null)?v(r[10])+v(r[11]):null,
+    sci_t2:  (v(r[12])!=null&&v(r[13])!=null)?v(r[12])+v(r[13]):null,
+    sst_t1:  (v(r[14])!=null&&v(r[15])!=null)?v(r[14])+v(r[15]):null,
+    sst_t2:  (v(r[16])!=null&&v(r[17])!=null)?v(r[16])+v(r[17]):null,
+    get t1(){ const p=[this.eng_t1,this.maths_t1,this.sci_t1,this.sst_t1].filter(x=>x!=null); return p.length?p.reduce((a,b)=>a+b,0):null; },
+    get t2(){ const p=[this.eng_t2,this.maths_t2,this.sci_t2,this.sst_t2].filter(x=>x!=null); return p.length?p.reduce((a,b)=>a+b,0):null; }
+  }));
+}
+
+const VA = parseClass(DATA_VA,'a');
+const VB = parseClass(DATA_VB,'b');
+const VC = parseClass(DATA_VC,'c');
+const VD = parseClass(DATA_VD,'d');
+const ALL_CLASSES = [{label:'V-A',key:'a',students:VA,color:'#4e8ef7'},{label:'V-B',key:'b',students:VB,color:'#e0724a'},{label:'V-C',key:'c',students:VC,color:'#a78bfa'},{label:'V-D',key:'d',students:VD,color:'#f472b6'}];
+const ALL_STUDENTS = [...VA,...VB,...VC,...VD];
+const SUBJ_KEYS=['eng','maths','sci','sst'];
+const SUBJ_LABELS=['English','Maths','Science','Social Studies'];
+
+/* ── Class overview cards ── */
+function buildClassCards(){
+  const html = ALL_CLASSES.map(cls=>{
+    const s=cls.students;
+    const t1s=s.map(x=>x.t1).filter(x=>x!=null);
+    const t2s=s.map(x=>x.t2).filter(x=>x!=null);
+    const at1=avg(t1s), at2=avg(t2s), diff=at2-at1;
+    const imp=s.filter(x=>x.t1!=null&&x.t2!=null&&x.t2>x.t1).length;
+    const attn=s.filter(x=>x.t2!=null&&x.t2<80).length;
+    const top=s.filter(x=>x.t2!=null).sort((a,b)=>b.t2-a.t2)[0];
+    return `<div class="class-card ${cls.key}">
+      <div class="cc-head">
+        <span class="cc-badge ${cls.key}">${cls.label}</span>
+        <span class="cc-teacher">${cls.key==='a'?'Sonal Bangera':cls.key==='c'?'Ms. Foram':cls.key==='d'?'Ms. Sigi':'—'}</span>
+      </div>
+      <div class="cc-stat">
+        <div class="cc-stat-label">Students</div>
+        <div class="cc-stat-val">${s.length}</div>
+      </div>
+      <div class="cc-divider"></div>
+      <div class="cc-row">
+        <div class="cc-mini"><div class="cc-mini-label">T1 avg</div><div class="cc-mini-val">${(at1/180*100).toFixed(1)}%</div></div>
+        <div class="cc-mini"><div class="cc-mini-label">T2 avg</div><div class="cc-mini-val">${(at2/180*100).toFixed(1)}%</div></div>
+      </div>
+      <div class="cc-row" style="margin-top:8px">
+        <div class="cc-mini"><div class="cc-mini-label">Δ avg</div><div class="cc-mini-val ${diff>=0?'up':'dn'}">${diff>=0?'+':''}${diff.toFixed(1)}</div></div>
+        <div class="cc-mini"><div class="cc-mini-label">Improved</div><div class="cc-mini-val up">${imp}</div></div>
+      </div>
+      <div class="cc-divider"></div>
+      <div class="cc-mini"><div class="cc-mini-label">Top scorer (T2)</div><div class="cc-mini-val" style="font-size:12px">${top.name.split(' ')[0]} <span style="color:var(--muted)">${top.t2.toFixed(1)}</span></div></div>
+    </div>`;
+  }).join('');
+  document.getElementById('classCards').innerHTML=html;
+}
+
+/* ── Avg comparison chart ── */
+function buildAvgChart(){
+  const labels=ALL_CLASSES.map(c=>c.label);
+  const t1data=ALL_CLASSES.map(c=>+avg(c.students.map(s=>s.t1).filter(x=>x!=null)).toFixed(2));
+  const t2data=ALL_CLASSES.map(c=>+avg(c.students.map(s=>s.t2).filter(x=>x!=null)).toFixed(2));
+  new Chart(document.getElementById('avgChart'),{
+    type:'bar',
+    data:{labels,datasets:[
+      {label:'Term 1',data:t1data,backgroundColor:ALL_CLASSES.map(c=>c.color+'88'),borderRadius:6,borderSkipped:false,borderWidth:0},
+      {label:'Term 2',data:t2data,backgroundColor:'rgba(45,212,191,0.7)',borderRadius:6,borderSkipped:false,borderWidth:0}
+    ]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.y.toFixed(1)} / 180 (${(c.parsed.y/180*100).toFixed(1)}%)`}}},
+      scales:{
+        y:{max:180,grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#6b7090',font:{size:11},callback:v=>`${(v/180*100).toFixed(0)}%`},border:{color:'transparent'}},
+        x:{grid:{display:false},ticks:{color:'#6b7090',font:{size:13,weight:'500'}},border:{color:'transparent'}}
+      }
+    }
+  });
+}
+
+/* ── Subject charts ── */
+function buildSubjCharts(){
+  const makeSubjChart=(canvasId,term)=>{
+    const datasets=ALL_CLASSES.map(cls=>({
+      label:cls.label,
+      data:SUBJ_KEYS.map(k=>+avg(cls.students.map(s=>s[k+'_'+term]).filter(x=>x!=null)).toFixed(2)),
+      backgroundColor:cls.color+'bb',
+      borderRadius:4, borderSkipped:false
+    }));
+    new Chart(document.getElementById(canvasId),{
+      type:'bar',
+      data:{labels:SUBJ_LABELS,datasets},
+      options:{
+        responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.y.toFixed(1)} / 45`}}},
+        scales:{
+          y:{max:45,grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#6b7090',font:{size:11}},border:{color:'transparent'}},
+          x:{grid:{display:false},ticks:{color:'#6b7090',font:{size:11}},border:{color:'transparent'}}
+        }
+      }
+    });
+  };
+  makeSubjChart('subj1Chart','t1');
+  makeSubjChart('subj2Chart','t2');
+}
+
+/* ── Improvement rate chart ── */
+function buildImproveChart(){
+  const datasets=ALL_CLASSES.map(cls=>({
+    label:cls.label,
+    data:SUBJ_KEYS.map(k=>{
+      const valid=cls.students.filter(s=>s[k+'_t1']!=null&&s[k+'_t2']!=null);
+      return Math.round(valid.filter(s=>s[k+'_t2']>s[k+'_t1']).length/valid.length*100);
+    }),
+    backgroundColor:cls.color+'bb',
+    borderRadius:4, borderSkipped:false
+  }));
+  new Chart(document.getElementById('improveChart'),{
+    type:'bar',
+    data:{labels:SUBJ_LABELS,datasets},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.y}%`}}},
+      scales:{
+        y:{max:100,grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#6b7090',font:{size:11},callback:v=>v+'%'},border:{color:'transparent'}},
+        x:{grid:{display:false},ticks:{color:'#6b7090',font:{size:11}},border:{color:'transparent'}}
+      }
+    }
+  });
+}
+
+/* ── Distribution chart ── */
+function buildDistChart(){
+  const bins=['0–60','61–90','91–120','121–140','141–160','161–180'];
+  const edges=[0,60,90,120,140,160,180];
+  function bucket(vals){const b=new Array(bins.length).fill(0);vals.forEach(val=>{for(let i=0;i<edges.length-1;i++){if(val>=edges[i]&&val<=edges[i+1]){b[i]++;break;}}});return b;}
+  const datasets=ALL_CLASSES.map(cls=>({
+    label:cls.label,
+    data:bucket(cls.students.map(s=>s.t2).filter(x=>x!=null)),
+    backgroundColor:cls.color+'99',
+    borderRadius:3, borderSkipped:false
+  }));
+  new Chart(document.getElementById('distChart'),{
+    type:'bar',
+    data:{labels:bins,datasets},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.y} students`}}},
+      scales:{
+        y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#6b7090',font:{size:11},stepSize:1},border:{color:'transparent'}},
+        x:{grid:{display:false},ticks:{color:'#6b7090',font:{size:11}},border:{color:'transparent'}}
+      }
+    }
+  });
+}
+
+/* ── Radar chart ── */
+function buildRadarChart(){
+  const datasets=ALL_CLASSES.map(cls=>({
+    label:cls.label,
+    data:SUBJ_KEYS.map(k=>+avg(cls.students.map(s=>s[k+'_t2']).filter(x=>x!=null)).toFixed(2)),
+    borderColor:cls.color,
+    backgroundColor:cls.color+'22',
+    pointBackgroundColor:cls.color,
+    pointRadius:4, borderWidth:2
+  }));
+  new Chart(document.getElementById('radarChart'),{
+    type:'radar',
+    data:{labels:SUBJ_LABELS,datasets},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{r:{
+        min:20,max:45,
+        grid:{color:'rgba(255,255,255,0.07)'},
+        angleLines:{color:'rgba(255,255,255,0.07)'},
+        ticks:{color:'#6b7090',font:{size:10},backdropColor:'transparent'},
+        pointLabels:{color:'#9ca3af',font:{size:11}}
+      }}
+    }
+  });
+}
+
+/* ── Delta chart ── */
+function buildDeltaChart(){
+  const datasets=ALL_CLASSES.map(cls=>({
+    label:cls.label,
+    data:SUBJ_KEYS.map(k=>{
+      const t1=avg(cls.students.map(s=>s[k+'_t1']).filter(x=>x!=null));
+      const t2=avg(cls.students.map(s=>s[k+'_t2']).filter(x=>x!=null));
+      return +(t2-t1).toFixed(2);
+    }),
+    backgroundColor:d=>d.parsed.y>=0?'rgba(45,212,191,0.7)':'rgba(248,113,113,0.7)',
+    borderRadius:4, borderSkipped:false
+  }));
+  // flatten for grouped bar with per-bar colours
+  const flatDatasets=ALL_CLASSES.map(cls=>({
+    label:cls.label,
+    data:SUBJ_KEYS.map(k=>{
+      const t1=avg(cls.students.map(s=>s[k+'_t1']).filter(x=>x!=null));
+      const t2=avg(cls.students.map(s=>s[k+'_t2']).filter(x=>x!=null));
+      return +(t2-t1).toFixed(2);
+    }),
+    backgroundColor:SUBJ_KEYS.map(k=>{
+      const t1=avg(cls.students.map(s=>s[k+'_t1']).filter(x=>x!=null));
+      const t2=avg(cls.students.map(s=>s[k+'_t2']).filter(x=>x!=null));
+      return t2-t1>=0?cls.color+'bb':'rgba(248,113,113,0.7)';
+    }),
+    borderRadius:4, borderSkipped:false
+  }));
+  new Chart(document.getElementById('deltaChart'),{
+    type:'bar',
+    data:{labels:SUBJ_LABELS,datasets:flatDatasets},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.y>=0?'+':''}${c.parsed.y.toFixed(1)} pts`}}},
+      scales:{
+        y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#6b7090',font:{size:11}},border:{color:'transparent'}},
+        x:{grid:{display:false},ticks:{color:'#6b7090',font:{size:11}},border:{color:'transparent'}}
+      }
+    }
+  });
+}
+
+/* ── Top 10 table ── */
+function buildTopTable(){
+  const all=ALL_STUDENTS.filter(s=>s.t2!=null).sort((a,b)=>b.t2-a.t2).slice(0,10);
+  document.getElementById('topHead').innerHTML=`<tr><th>Rank</th><th>Class</th><th>Student</th><th>T1</th><th>T2</th><th>T2 %</th><th style="min-width:120px">T2 bar</th></tr>`;
+  document.getElementById('topBody').innerHTML=all.map((s,i)=>{
+    const rankCls=['rank-1','rank-2','rank-3','rank-4'][Math.min(i,3)];
+    const barW=Math.round(s.t2/180*100);
+    const clsObj=ALL_CLASSES.find(c=>c.key===s.cls);
+    return `<tr>
+      <td><span class="rank-badge ${rankCls}">${i+1}</span></td>
+      <td><span class="cls-tag ${s.cls}">${clsObj.label}</span></td>
+      <td style="font-weight:500">${s.name}</td>
+      <td style="font-family:'DM Mono',monospace">${s.t1!=null?s.t1.toFixed(1):'—'}</td>
+      <td style="font-family:'DM Mono',monospace;font-weight:600;color:#fff">${s.t2.toFixed(1)}</td>
+      <td style="font-family:'DM Mono',monospace;color:var(--muted)">${(s.t2/180*100).toFixed(1)}%</td>
+      <td><div class="bar-wrap"><div class="bar-bg"><div class="bar-fill" style="width:${barW}%;background:${clsObj.color}"></div></div><span class="bar-lbl">${barW}%</span></div></td>
+    </tr>`;
+  }).join('');
+}
+
+/* ── Needs attention table ── */
+function buildAttnTable(){
+  const all=ALL_STUDENTS.filter(s=>s.t2!=null&&s.t2<80).sort((a,b)=>a.t2-b.t2);
+  document.getElementById('attnHead').innerHTML=`<tr><th>Class</th><th>Student</th><th>T1</th><th>T2</th><th>Δ</th><th style="min-width:120px">T2 bar</th></tr>`;
+  document.getElementById('attnBody').innerHTML=all.map(s=>{
+    const d=s.t1!=null&&s.t2!=null?s.t2-s.t1:null;
+    const barW=Math.round(s.t2/180*100);
+    const clsObj=ALL_CLASSES.find(c=>c.key===s.cls);
+    const badge=d==null?'—':d>=0?`<span style="color:var(--green);font-family:'DM Mono',monospace;font-size:12px">+${d.toFixed(1)}</span>`:`<span style="color:var(--warn);font-family:'DM Mono',monospace;font-size:12px">${d.toFixed(1)}</span>`;
+    return `<tr>
+      <td><span class="cls-tag ${s.cls}">${clsObj.label}</span></td>
+      <td style="font-weight:500">${s.name}</td>
+      <td style="font-family:'DM Mono',monospace;color:var(--muted)">${s.t1!=null?s.t1.toFixed(1):'—'}</td>
+      <td style="font-family:'DM Mono',monospace;color:var(--warn)">${s.t2.toFixed(1)}</td>
+      <td>${badge}</td>
+      <td><div class="bar-wrap"><div class="bar-bg"><div class="bar-fill" style="width:${barW}%;background:#fb923c"></div></div><span class="bar-lbl">${barW}%</span></div></td>
+    </tr>`;
+  }).join('');
+}
+
+buildClassCards();
+buildAvgChart();
+buildSubjCharts();
+buildImproveChart();
+buildDistChart();
+buildRadarChart();
+buildDeltaChart();
+buildTopTable();
+buildAttnTable();
+</script>
+</body>
+</html>
